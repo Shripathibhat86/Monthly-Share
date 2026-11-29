@@ -25,6 +25,7 @@ import {
 } from 'recharts';
 import { api } from '../services/api';
 import { formatCurrency, formatDateIN, getMonthName } from '../utils/formatters';
+import { saveAndShareText } from '../utils/fileExport';
 
 export function ParticipationReportsView({
   monthlyReport,
@@ -98,14 +99,14 @@ export function ParticipationReportsView({
       `Trend,${momComparison.trend}`
     ];
 
-    const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.setAttribute('download', `Monthly_Report_${selectedMonth}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    saveAndShareText(
+      lines.join('\n'),
+      `Monthly_Report_${selectedMonth}.csv`,
+      'text/csv;charset=utf-8;',
+      `Monthly Report ${selectedMonth}`
+    ).catch((err) => {
+      showToast({ type: 'error', message: err.message || 'Export failed' });
+    });
   };
 
   const currentSummary = monthlyReport?.currentSummary || {};

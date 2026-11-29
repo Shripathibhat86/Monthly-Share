@@ -1,14 +1,46 @@
-const BASE_URL = '/api';
+const ENV_BASE = import.meta.env.VITE_API_BASE_URL?.trim();
+export const BASE_URL = ENV_BASE ? ENV_BASE.replace(/\/+$/, '') : '/api';
+
+const TOKEN_STORAGE_KEY = 'ms_auth_token';
+
+export function getAuthToken() {
+  try {
+    return localStorage.getItem(TOKEN_STORAGE_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+export function setAuthToken(token) {
+  try {
+    if (token) {
+      localStorage.setItem(TOKEN_STORAGE_KEY, token);
+    } else {
+      localStorage.removeItem(TOKEN_STORAGE_KEY);
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function buildHeaders(extraHeaders = {}, includeJsonContentType = true) {
+  const headers = { ...extraHeaders };
+  if (includeJsonContentType && !headers['Content-Type']) {
+    headers['Content-Type'] = 'application/json';
+  }
+  const token = getAuthToken();
+  if (token && !headers.Authorization) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+  return headers;
+}
 
 async function request(endpoint, options = {}) {
   const url = `${BASE_URL}${endpoint}`;
   const config = {
     credentials: 'include',
-    headers: {
-      'Content-Type': 'application/json',
-      ...options.headers
-    },
-    ...options
+    ...options,
+    headers: buildHeaders(options.headers || {}, true)
   };
 
   const response = await fetch(url, config);
@@ -24,15 +56,50 @@ async function request(endpoint, options = {}) {
   return data;
 }
 
+export async function fetchAuthorizedBlob(endpoint) {
+  const url = `${BASE_URL}${endpoint}`;
+  const response = await fetch(url, {
+    credentials: 'include',
+    headers: buildHeaders({}, false)
+  });
+  if (!response.ok) {
+    throw new Error(response.statusText || 'Download failed');
+  }
+  return response.blob();
+}
+
 export const api = {
   // Authentication & Accounts
   getAuthStatus: () => request('/auth/status'),
-  setupAdmin: (payload) => request('/auth/setup-admin', { method: 'POST', body: JSON.stringify(payload) }),
-  register: (payload) => request('/auth/register', { method: 'POST', body: JSON.stringify(payload) }),
-  login: (payload) => request('/auth/login', { method: 'POST', body: JSON.stringify(payload) }),
-  logout: () => request('/auth/logout', { method: 'POST' }),
+  setupAdmin: async (payload) => {
+    const res = await request('/auth/setup-admin', { method: 'POST', body: JSON.stringify(payload) });
+    if (res.token) setAuthToken(res.token);
+    return res;
+  },
+  register: async (payload) => {
+    const res = await request('/auth/register', { method: 'POST', body: JSON.stringify(payload) });
+    if (res.token) setAuthToken(res.token);
+    return res;
+  },
+  login: async (payload) => {
+    const res = await request('/auth/login', { method: 'POST', body: JSON.stringify(payload) });
+    if (res.token) setAuthToken(res.token);
+    return res;
+  },
+  logout: async () => {
+    try {
+      return await request('/auth/logout', { method: 'POST' });
+    } finally {
+      setAuthToken('');
+    }
+  },
   getMe: () => request('/auth/me'),
   updateMe: (payload) => request('/auth/me', { method: 'PUT', body: JSON.stringify(payload) }),
+  deleteMe: async (password) => {
+    const res = await request('/auth/me', { method: 'DELETE', body: JSON.stringify({ password }) });
+    setAuthToken('');
+    return res;
+  },
   getUsers: () => request('/auth/users'),
   deleteUser: (id) => request(`/auth/users/${id}`, { method: 'DELETE' }),
 

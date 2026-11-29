@@ -30,7 +30,8 @@ import {
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { formatCurrency, formatDateIN, getMonthName } from '../utils/formatters';
-import { api } from '../services/api';
+import { api, fetchAuthorizedBlob } from '../services/api';
+import { saveAndShareText, saveAndShareBase64, saveAndShareBlob } from '../utils/fileExport';
 
 const CATEGORIES = [
   'All Categories',
@@ -465,9 +466,20 @@ export function ExpenseHistoryView({
     XLSX.utils.book_append_sheet(wb, ws, 'Expenses');
 
     if (format === 'csv') {
-      XLSX.writeFile(wb, 'expense_import_template.csv', { bookType: 'csv' });
+      const csvStr = XLSX.utils.sheet_to_csv(ws);
+      saveAndShareText(csvStr, 'expense_import_template.csv', 'text/csv;charset=utf-8;', 'Import Template').catch((err) => {
+        showToast?.({ type: 'error', message: err.message || 'Download failed' });
+      });
     } else {
-      XLSX.writeFile(wb, 'expense_import_template.xlsx', { bookType: 'xlsx' });
+      const base64 = XLSX.write(wb, { bookType: 'xlsx', type: 'base64' });
+      saveAndShareBase64(
+        base64,
+        'expense_import_template.xlsx',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        'Import Template'
+      ).catch((err) => {
+        showToast?.({ type: 'error', message: err.message || 'Download failed' });
+      });
     }
   };
 
@@ -615,17 +627,29 @@ export function ExpenseHistoryView({
       `"${(e.notes || '').replace(/"/g, '""')}"`
     ]);
 
-    const csvContent =
-      'data:text/csv;charset=utf-8,' +
-      [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+    const csvText = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+    saveAndShareText(
+      csvText,
+      `Expenses_${selectedMonth}.csv`,
+      'text/csv;charset=utf-8;',
+      `Expenses ${selectedMonth}`
+    ).catch((err) => {
+      showToast?.({ type: 'error', message: err.message || 'Export failed' });
+    });
+  };
 
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `Expenses_${selectedMonth}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+  const handleDownloadReceipt = async (exp) => {
+    try {
+      const filename = exp.receipt_filename || `receipt-${exp.id}.png`;
+      if (exp.receipt_data && exp.receipt_data.startsWith('data:')) {
+        await saveAndShareBase64(exp.receipt_data, filename, 'application/octet-stream', exp.title || 'Receipt');
+      } else {
+        const blob = await fetchAuthorizedBlob(`/expenses/${exp.id}/receipt?download=1`);
+        await saveAndShareBlob(blob, filename, exp.title || 'Receipt');
+      }
+    } catch (err) {
+      showToast?.({ type: 'error', message: err.message || 'Failed to download receipt' });
+    }
   };
 
   // Handle Delete All Confirmation
@@ -1218,15 +1242,15 @@ export function ExpenseHistoryView({
                           >
                             <ExternalLink className="w-4 h-4" />
                           </a>
-                          <a
-                            href={api.getReceiptUrl(viewingExpense.id, true)}
-                            download={viewingExpense.receipt_filename || `receipt-${viewingExpense.id}`}
+                          <button
+                            type="button"
+                            onClick={() => handleDownloadReceipt(viewingExpense)}
                             className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition"
                             title="Download Receipt"
                           >
                             <Download className="w-3.5 h-3.5" />
                             <span>Download</span>
-                          </a>
+                          </button>
                         </div>
                       </div>
                     </div>
@@ -1332,15 +1356,15 @@ export function ExpenseHistoryView({
                 </a>
 
                 {/* Download Button */}
-                <a
-                  href={api.getReceiptUrl(viewingReceipt.id, true)}
-                  download={viewingReceipt.receipt_filename || `receipt-${viewingReceipt.id}`}
+                <button
+                  type="button"
+                  onClick={() => handleDownloadReceipt(viewingReceipt)}
                   className="p-2 text-slate-600 hover:text-indigo-600 hover:bg-slate-100 rounded-xl transition"
                   title="Download Original Receipt"
                   aria-label="Download"
                 >
                   <Download className="w-4 h-4" />
-                </a>
+                </button>
 
                 {/* Close Button */}
                 <button
@@ -1364,7 +1388,7 @@ export function ExpenseHistoryView({
               ) : viewingReceipt.receipt_filename?.toLowerCase().endsWith('.pdf') ? (
                 <div className="w-full h-full flex flex-col items-center justify-center p-4">
                   <iframe
-                    src={api.getReceiptUrl(viewingReceipt.id)}
+                    src={viewingReceipt.receipt_data || api.getReceiptUrl(viewingReceipt.id)}
                     className="w-full h-[65vh] rounded-xl border border-slate-200 bg-white shadow-xs"
                     title="PDF Receipt"
                   />

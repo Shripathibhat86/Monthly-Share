@@ -95,7 +95,8 @@ router.post('/setup-admin', async (req, res) => {
     res.status(201).json({
       success: true,
       message: 'Admin account created and existing data linked safely.',
-      user: userObj
+      user: userObj,
+      token
     });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -169,7 +170,8 @@ router.post('/register', async (req, res) => {
     res.status(201).json({
       success: true,
       message: 'Account created successfully!',
-      user: userObj
+      user: userObj,
+      token
     });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -219,7 +221,8 @@ router.post('/login', async (req, res) => {
 
     res.json({
       success: true,
-      user: userObj
+      user: userObj,
+      token
     });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -263,6 +266,37 @@ router.put('/me', requireAuth, async (req, res) => {
 
     const updated = await query('SELECT id, name, email, username, role, created_at, last_login_at FROM users WHERE id = ?', [req.user.id]);
     res.json({ success: true, user: updated.rows[0], message: 'Account updated successfully' });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// DELETE own account (required for Google Play Store account deletion policy)
+router.delete('/me', requireAuth, async (req, res) => {
+  try {
+    if (req.user.role === 'admin') {
+      return res.status(403).json({ error: 'Primary Admin account cannot be self-deleted.' });
+    }
+
+    const password = req.body?.password ? req.body.password.toString() : '';
+    if (!password) {
+      return res.status(400).json({ error: 'Password confirmation is required to delete your account' });
+    }
+
+    const userRes = await query('SELECT password_hash FROM users WHERE id = ?', [req.user.id]);
+    if (userRes.rows.length === 0 || !verifyPassword(password, userRes.rows[0].password_hash)) {
+      return res.status(401).json({ error: 'Incorrect password' });
+    }
+
+    const targetId = req.user.id;
+    await query('DELETE FROM expense_participants WHERE expense_id IN (SELECT id FROM expenses WHERE user_id = ?)', [targetId]);
+    await query('DELETE FROM expenses WHERE user_id = ?', [targetId]);
+    await query('DELETE FROM settlements WHERE user_id = ?', [targetId]);
+    await query('DELETE FROM members WHERE user_id = ?', [targetId]);
+    await query('DELETE FROM users WHERE id = ?', [targetId]);
+
+    clearSessionCookie(req, res);
+    res.json({ success: true, message: 'Your account and all associated data have been permanently deleted.' });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

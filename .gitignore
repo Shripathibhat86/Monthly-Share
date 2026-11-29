@@ -11,6 +11,8 @@ dist/
 .env
 .env.local
 .env.*.local
+.env.android
+.env.production
 *.env
 
 # Local SQLite databases (not for version control)

@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { api } from './services/api';
+import { Capacitor } from '@capacitor/core';
+import { StatusBar, Style } from '@capacitor/status-bar';
+import { api, setAuthToken } from './services/api';
 import { getCurrentMonth } from './utils/formatters';
 
 // Components
@@ -9,6 +11,7 @@ import { BottomNav } from './components/BottomNav';
 import { Toast } from './components/Toast';
 import { PinModal } from './components/PinModal';
 import { AuthView } from './components/AuthView';
+import { PrivacyPolicyView } from './components/PrivacyPolicyModal';
 
 // Views
 import { DashboardView } from './views/DashboardView';
@@ -77,6 +80,15 @@ export function App() {
     setActiveTab('dashboard');
   };
 
+  // Configure native Android status bar on Capacitor
+  useEffect(() => {
+    if (Capacitor.isNativePlatform()) {
+      StatusBar.setOverlaysWebView({ overlay: false }).catch(() => {});
+      StatusBar.setBackgroundColor({ color: '#ffffff' }).catch(() => {});
+      StatusBar.setStyle({ style: Style.Light }).catch(() => {});
+    }
+  }, []);
+
   // Check authentication status on startup
   useEffect(() => {
     let mounted = true;
@@ -128,6 +140,7 @@ export function App() {
       setSystemInfo(sysInfoData || null);
     } catch (err) {
       if (err.status === 401) {
+        setAuthToken('');
         setCurrentUser(null);
         resetWorkspaceState();
         showToast({ type: 'error', message: 'Session expired. Please sign in again.' });
@@ -216,6 +229,17 @@ export function App() {
     await loadData(month || selectedMonth);
     return res;
   };
+
+  if (typeof window !== 'undefined' && window.location.pathname === '/privacy') {
+    return (
+      <PrivacyPolicyView
+        onClose={() => {
+          window.history.pushState({}, '', '/');
+          window.location.reload();
+        }}
+      />
+    );
+  }
 
   if (authChecking) {
     return (

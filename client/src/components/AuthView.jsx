@@ -14,8 +14,10 @@ import {
   Sparkles
 } from 'lucide-react';
 import { api } from '../services/api';
+import { PrivacyPolicyView } from './PrivacyPolicyModal';
 
 export function AuthView({ needsAdminSetup, onAuthSuccess }) {
+  const [showPrivacy, setShowPrivacy] = useState(false);
   const [mode, setMode] = useState(needsAdminSetup ? 'setup-admin' : 'login'); // 'login' | 'register' | 'setup-admin'
   const [name, setName] = useState(needsAdminSetup ? 'Shripathi' : '');
   const [email, setEmail] = useState('');
@@ -329,7 +331,7 @@ export function AuthView({ needsAdminSetup, onAuthSuccess }) {
           </form>
 
           {!needsAdminSetup && (
-            <div className="px-6 pb-5 pt-1 text-center">
+            <div className="px-6 pb-5 pt-1 text-center space-y-2">
               <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-100 flex items-center justify-center gap-1.5 text-[11px] text-slate-500">
                 <Sparkles className="w-3.5 h-3.5 text-indigo-500 flex-shrink-0" />
                 <span>
@@ -340,8 +342,20 @@ export function AuthView({ needsAdminSetup, onAuthSuccess }) {
               </div>
             </div>
           )}
+
+          <div className="pb-4 text-center">
+            <button
+              type="button"
+              onClick={() => setShowPrivacy(true)}
+              className="text-[11px] font-medium text-slate-400 hover:text-indigo-600 underline transition"
+            >
+              Privacy Policy
+            </button>
+          </div>
         </div>
       </div>
+
+      {showPrivacy && <PrivacyPolicyView isModal onClose={() => setShowPrivacy(false)} />}
     </div>
   );
 }

@@ -18,7 +18,9 @@ import {
   LogOut,
   Lock
 } from 'lucide-react';
-import { api } from '../services/api';
+import { api, fetchAuthorizedBlob } from '../services/api';
+import { saveAndShareBlob } from '../utils/fileExport';
+import { PrivacyPolicyView } from '../components/PrivacyPolicyModal';
 
 export function SettingsView({
   members = [],
@@ -64,6 +66,12 @@ export function SettingsView({
   // Admin: Registered Users list
   const [registeredUsers, setRegisteredUsers] = useState([]);
   const [isLoadingUsers, setIsLoadingUsers] = useState(false);
+
+  // Self-delete account (for normal users) & Privacy Policy modal
+  const [isDeleteAccountOpen, setIsDeleteAccountOpen] = useState(false);
+  const [deletePassword, setDeletePassword] = useState('');
+  const [isDeletingAccount, setIsDeletingAccount] = useState(false);
+  const [showPrivacy, setShowPrivacy] = useState(false);
 
   useEffect(() => {
     if (isAdmin) {
@@ -230,9 +238,36 @@ export function SettingsView({
     }
   };
 
-  // Database Backup Download
-  const handleDownloadBackup = () => {
-    window.location.href = api.exportBackupUrl;
+  // Database Backup Download (cross-platform Web + Capacitor Android)
+  const handleDownloadBackup = async () => {
+    try {
+      const blob = await fetchAuthorizedBlob('/backup/export');
+      const filename = `expense_backup_${new Date().toISOString().slice(0, 10)}.json`;
+      await saveAndShareBlob(blob, filename, 'Account Backup');
+      showToast({ type: 'success', message: 'Backup exported successfully!' });
+    } catch (err) {
+      showToast({ type: 'error', message: err.message || 'Failed to export backup' });
+    }
+  };
+
+  // Self-delete normal user account (Google Play compliance)
+  const handleDeleteOwnAccount = async (e) => {
+    e.preventDefault();
+    if (!deletePassword) {
+      showToast({ type: 'error', message: 'Please enter your password to confirm' });
+      return;
+    }
+    setIsDeletingAccount(true);
+    try {
+      await api.deleteMe(deletePassword);
+      setIsDeleteAccountOpen(false);
+      setDeletePassword('');
+      if (onLogout) onLogout();
+    } catch (err) {
+      showToast({ type: 'error', message: err.message || 'Failed to delete account' });
+    } finally {
+      setIsDeletingAccount(false);
+    }
   };
 
   // Database Restore File Upload
@@ -319,7 +354,7 @@ export function SettingsView({
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               onClick={() => {
                 setAccountName(currentUser?.name || '');
@@ -334,11 +369,23 @@ export function SettingsView({
             </button>
             <button
               onClick={onLogout}
-              className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200/80 rounded-xl transition"
+              className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200/80 rounded-xl transition"
             >
               <LogOut className="w-3.5 h-3.5" />
               <span>Sign Out</span>
             </button>
+            {!isAdmin && (
+              <button
+                onClick={() => {
+                  setDeletePassword('');
+                  setIsDeleteAccountOpen(true);
+                }}
+                className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200/80 rounded-xl transition"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Delete Account</span>
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -936,6 +983,62 @@ export function SettingsView({
                   className="flex-1 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl transition"
                 >
                   Update PIN
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+      {/* Privacy Policy Footer */}
+      <div className="text-center pb-2">
+        <button
+          type="button"
+          onClick={() => setShowPrivacy(true)}
+          className="text-xs font-semibold text-slate-400 hover:text-indigo-600 underline transition"
+        >
+          View Privacy Policy
+        </button>
+      </div>
+
+      {showPrivacy && <PrivacyPolicyView isModal onClose={() => setShowPrivacy(false)} />}
+
+      {/* Delete Own Account Modal (Google Play Store Compliance) */}
+      {isDeleteAccountOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in no-print">
+          <div className="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-rose-100">
+            <h3 className="font-bold text-rose-700 text-base mb-1">Delete Account Permanently</h3>
+            <p className="text-xs text-slate-600 mb-4 leading-relaxed">
+              This permanently deletes your account (<strong>{currentUser?.email}</strong>) and all your members, expenses, receipts, and settlements. This action cannot be undone.
+            </p>
+
+            <form onSubmit={handleDeleteOwnAccount} className="space-y-3.5">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Confirm Password *</label>
+                <input
+                  type="password"
+                  required
+                  autoFocus
+                  value={deletePassword}
+                  onChange={(e) => setDeletePassword(e.target.value)}
+                  placeholder="Enter your account password"
+                  className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500"
+                />
+              </div>
+
+              <div className="flex gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setIsDeleteAccountOpen(false)}
+                  className="flex-1 py-2 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isDeletingAccount}
+                  className="flex-1 py-2 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-xl transition disabled:opacity-50"
+                >
+                  {isDeletingAccount ? 'Deleting...' : 'Delete Permanently'}
                 </button>
               </div>
             </form>
