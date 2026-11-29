@@ -101,6 +101,9 @@ export const api = {
     return res;
   },
   getUsers: () => request('/auth/users'),
+  createUser: (payload) => request('/auth/users', { method: 'POST', body: JSON.stringify(payload) }),
+  updateUser: (id, payload) => request(`/auth/users/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
+  resetUserPassword: (id, newPassword) => request(`/auth/users/${id}/password`, { method: 'PUT', body: JSON.stringify({ newPassword }) }),
   deleteUser: (id) => request(`/auth/users/${id}`, { method: 'DELETE' }),
 
   // Members

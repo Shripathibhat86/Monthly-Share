@@ -325,6 +325,157 @@ router.get('/users', requireAuth, requireAdmin, async (req, res) => {
   }
 });
 
+// POST create a new user account directly (Admin only)
+router.post('/users', requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const { name, email, username, password, role = 'user', memberPin } = req.body;
+    if (!name || !name.trim()) {
+      return res.status(400).json({ error: 'Full name is required' });
+    }
+    if (!isValidEmail(email)) {
+      return res.status(400).json({ error: 'Valid email address is required' });
+    }
+    if (!password || password.toString().length < 6) {
+      return res.status(400).json({ error: 'Password must be at least 6 characters' });
+    }
+
+    const cleanPin = memberPin && memberPin.toString().trim() ? memberPin.toString().trim() : '1234';
+    if (cleanPin.length < 4) {
+      return res.status(400).json({ error: 'Member action PIN must be at least 4 characters' });
+    }
+
+    const cleanEmail = email.trim().toLowerCase();
+    const cleanUsername = sanitizeUsername(username) || null;
+    const validRole = role === 'admin' ? 'admin' : 'user';
+
+    const dupEmail = await query('SELECT id FROM users WHERE LOWER(email) = LOWER(?)', [cleanEmail]);
+    if (dupEmail.rows.length > 0) {
+      return res.status(409).json({ error: 'An account with this email already exists' });
+    }
+
+    if (cleanUsername) {
+      const dupUsername = await query('SELECT id FROM users WHERE LOWER(username) = LOWER(?)', [cleanUsername]);
+      if (dupUsername.rows.length > 0) {
+        return res.status(409).json({ error: 'This username is already taken' });
+      }
+    }
+
+    const passwordHash = hashPassword(password.toString());
+    const inserted = await query(
+      'INSERT INTO users (name, email, username, password_hash, role) VALUES (?, ?, ?, ?, ?) RETURNING id',
+      [name.trim(), cleanEmail, cleanUsername, passwordHash, validRole]
+    );
+    const newUserId = inserted.lastInsertRowid;
+
+    // Create an isolated starter member for this account
+    await query(
+      'INSERT INTO members (user_id, name, role, pin) VALUES (?, ?, ?, ?)',
+      [newUserId, name.trim(), 'regular', cleanPin]
+    );
+
+    res.status(201).json({
+      success: true,
+      message: `Account created for ${name.trim()}`,
+      user: {
+        id: newUserId,
+        name: name.trim(),
+        email: cleanEmail,
+        username: cleanUsername,
+        role: validRole
+      }
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// PUT update a user's details / role (Admin only)
+router.put('/users/:id', requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const targetId = Number(req.params.id);
+    const { name, email, username, role } = req.body;
+
+    const existingRes = await query('SELECT id, name, email, username, role FROM users WHERE id = ?', [targetId]);
+    if (existingRes.rows.length === 0) {
+      return res.status(404).json({ error: 'User account not found' });
+    }
+    const existingUser = existingRes.rows[0];
+
+    const nextName = name !== undefined ? name.trim() : existingUser.name;
+    if (!nextName) {
+      return res.status(400).json({ error: 'Full name cannot be empty' });
+    }
+
+    const nextEmail = email !== undefined ? email.trim().toLowerCase() : existingUser.email;
+    if (!isValidEmail(nextEmail)) {
+      return res.status(400).json({ error: 'Valid email address is required' });
+    }
+
+    const nextUsername = username !== undefined ? (sanitizeUsername(username) || null) : existingUser.username;
+    const nextRole = role === 'admin' || role === 'user' ? role : existingUser.role;
+
+    if (targetId === req.user.id && nextRole !== 'admin') {
+      return res.status(400).json({ error: 'You cannot demote your own admin account' });
+    }
+
+    const dupEmail = await query('SELECT id FROM users WHERE LOWER(email) = LOWER(?) AND id != ?', [nextEmail, targetId]);
+    if (dupEmail.rows.length > 0) {
+      return res.status(409).json({ error: 'Another account already uses this email' });
+    }
+
+    if (nextUsername) {
+      const dupUsername = await query('SELECT id FROM users WHERE LOWER(username) = LOWER(?) AND id != ?', [nextUsername, targetId]);
+      if (dupUsername.rows.length > 0) {
+        return res.status(409).json({ error: 'Another account already uses this username' });
+      }
+    }
+
+    await query(
+      'UPDATE users SET name = ?, email = ?, username = ?, role = ? WHERE id = ?',
+      [nextName, nextEmail, nextUsername, nextRole, targetId]
+    );
+
+    const updatedRes = await query(
+      'SELECT id, name, email, username, role, created_at, last_login_at FROM users WHERE id = ?',
+      [targetId]
+    );
+    res.json({
+      success: true,
+      message: 'User updated successfully',
+      user: updatedRes.rows[0]
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// PUT reset a user's password directly (Admin only)
+router.put('/users/:id/password', requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const targetId = Number(req.params.id);
+    const newPassword = req.body?.newPassword ? req.body.newPassword.toString() : '';
+
+    if (newPassword.length < 6) {
+      return res.status(400).json({ error: 'New password must be at least 6 characters' });
+    }
+
+    const targetRes = await query('SELECT id, name, email FROM users WHERE id = ?', [targetId]);
+    if (targetRes.rows.length === 0) {
+      return res.status(404).json({ error: 'User account not found' });
+    }
+
+    const newHash = hashPassword(newPassword);
+    await query('UPDATE users SET password_hash = ? WHERE id = ?', [newHash, targetId]);
+
+    res.json({
+      success: true,
+      message: `Password reset successfully for ${targetRes.rows[0].name}`
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // DELETE a normal user account (Admin only)
 router.delete('/users/:id', requireAuth, requireAdmin, async (req, res) => {
   try {

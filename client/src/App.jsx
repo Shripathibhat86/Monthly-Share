@@ -20,6 +20,7 @@ import { ExpenseHistoryView } from './views/ExpenseHistoryView';
 import { SettlementEngineView } from './views/SettlementEngineView';
 import { ParticipationReportsView } from './views/ParticipationReportsView';
 import { SettingsView } from './views/SettingsView';
+import { UsersAdminView } from './views/UsersAdminView';
 
 export function App() {
   const [authChecking, setAuthChecking] = useState(true);
@@ -379,12 +380,21 @@ export function App() {
                 />
               )}
 
+              {activeTab === 'users' && currentUser?.role === 'admin' && (
+                <UsersAdminView
+                  currentUser={currentUser}
+                  showToast={showToast}
+                  onCurrentUserUpdated={(updatedUser) => setCurrentUser(updatedUser)}
+                />
+              )}
+
               {activeTab === 'settings' && (
                 <SettingsView
                   members={members}
                   systemInfo={systemInfo}
                   currentUser={currentUser}
                   onUserUpdated={(updatedUser) => setCurrentUser(updatedUser)}
+                  onNavigateTab={setActiveTab}
                   onLogout={handleLogout}
                   onRefreshMembers={loadData}
                   showToast={showToast}

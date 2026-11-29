@@ -7,6 +7,7 @@ import {
   BarChart3,
   Settings,
   Users,
+  UserCog,
   Sparkles,
   X,
   LogOut,
@@ -31,6 +32,7 @@ export function Sidebar({
     { id: 'history', label: 'Expense History', icon: ReceiptText },
     { id: 'settlements', label: 'Settlement Engine', icon: Scale },
     { id: 'reports', label: 'Reports & Analytics', icon: BarChart3 },
+    ...(isAdmin ? [{ id: 'users', label: 'Manage Users', icon: UserCog }] : []),
     { id: 'settings', label: isAdmin ? 'Settings & Admin' : 'Settings & Members', icon: Settings },
   ];
 

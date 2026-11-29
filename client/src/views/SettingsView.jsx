@@ -27,6 +27,7 @@ export function SettingsView({
   systemInfo,
   currentUser,
   onUserUpdated,
+  onNavigateTab,
   onLogout,
   onRefreshMembers,
   showToast,
@@ -543,7 +544,7 @@ export function SettingsView({
         <>
           {/* Admin: Registered Accounts Management */}
           <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
-            <div className="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between">
+            <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <div className="p-1.5 bg-indigo-50 text-indigo-600 rounded-lg">
                   <ShieldCheck className="w-4 h-4" />
@@ -555,9 +556,19 @@ export function SettingsView({
                   </p>
                 </div>
               </div>
-              <span className="text-xs font-bold text-slate-500">
-                {registeredUsers.length} account{registeredUsers.length === 1 ? '' : 's'}
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-bold text-slate-500">
+                  {registeredUsers.length} account{registeredUsers.length === 1 ? '' : 's'}
+                </span>
+                {onNavigateTab && (
+                  <button
+                    onClick={() => onNavigateTab('users')}
+                    className="px-3 py-1.5 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl transition shadow-xs"
+                  >
+                    Manage Users & Passwords
+                  </button>
+                )}
+              </div>
             </div>
 
             <div className="overflow-x-auto">
