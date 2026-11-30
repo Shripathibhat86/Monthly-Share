@@ -30,6 +30,7 @@ export function SettingsView({
   onNavigateTab,
   onLogout,
   onRefreshMembers,
+  onOpenAddMember,
   showToast,
   onRequestPin
 }) {
@@ -44,14 +45,6 @@ export function SettingsView({
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [isUpdatingAccount, setIsUpdatingAccount] = useState(false);
-
-  // Add Member state
-  const [isAddMemberOpen, setIsAddMemberOpen] = useState(false);
-  const [addMemberName, setAddMemberName] = useState('');
-  const [addMemberRole, setAddMemberRole] = useState('regular');
-  const [addMemberUpi, setAddMemberUpi] = useState('');
-  const [addMemberPin, setAddMemberPin] = useState('1234');
-  const [isAddingMember, setIsAddingMember] = useState(false);
 
   // Edit Member Name, Role & UPI ID state
   const [editingMember, setEditingMember] = useState(null);
@@ -134,37 +127,6 @@ export function SettingsView({
       showToast({ type: 'error', message: err.message || 'Failed to update account' });
     } finally {
       setIsUpdatingAccount(false);
-    }
-  };
-
-  // Add Member
-  const handleAddMember = async (e) => {
-    e.preventDefault();
-    if (!addMemberName.trim()) return;
-    if (addMemberPin.trim() && addMemberPin.trim().length < 4) {
-      showToast({ type: 'error', message: 'Member PIN must be at least 4 characters' });
-      return;
-    }
-
-    setIsAddingMember(true);
-    try {
-      await api.createMember({
-        name: addMemberName.trim(),
-        role: addMemberRole,
-        upi_id: addMemberUpi.trim() || null,
-        pin: addMemberPin.trim() || '1234'
-      });
-      showToast({ type: 'success', message: `Member "${addMemberName.trim()}" added!` });
-      setIsAddMemberOpen(false);
-      setAddMemberName('');
-      setAddMemberRole('regular');
-      setAddMemberUpi('');
-      setAddMemberPin('1234');
-      onRefreshMembers();
-    } catch (err) {
-      showToast({ type: 'error', message: err.message || 'Failed to add member' });
-    } finally {
-      setIsAddingMember(false);
     }
   };
 
@@ -404,19 +366,15 @@ export function SettingsView({
             </div>
           </div>
 
-          <button
-            onClick={() => {
-              setAddMemberName('');
-              setAddMemberRole('regular');
-              setAddMemberUpi('');
-              setAddMemberPin('1234');
-              setIsAddMemberOpen(true);
-            }}
-            className="flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-xs transition flex-shrink-0"
-          >
-            <UserPlus className="w-3.5 h-3.5" />
-            <span>Add Member</span>
-          </button>
+          {onOpenAddMember && (
+            <button
+              onClick={onOpenAddMember}
+              className="flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-xs transition flex-shrink-0"
+            >
+              <UserPlus className="w-3.5 h-3.5" />
+              <span>Add Member</span>
+            </button>
+          )}
         </div>
 
         <div className="p-4 sm:p-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -795,85 +753,6 @@ export function SettingsView({
                   className="flex-1 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl transition disabled:opacity-50"
                 >
                   {isUpdatingAccount ? 'Saving...' : 'Save Changes'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Add Member Modal */}
-      {isAddMemberOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-fade-in no-print">
-          <div className="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-100">
-            <h3 className="font-bold text-slate-800 text-base mb-1">Add Group Member</h3>
-            <p className="text-xs text-slate-500 mb-4">
-              Add a roommate or participant to your private expense group
-            </p>
-
-            <form onSubmit={handleAddMember} className="space-y-3.5">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Member Name *</label>
-                <input
-                  type="text"
-                  required
-                  autoFocus
-                  value={addMemberName}
-                  onChange={(e) => setAddMemberName(e.target.value)}
-                  placeholder="e.g. Rahul"
-                  className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 font-bold"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Participation Role</label>
-                <select
-                  value={addMemberRole}
-                  onChange={(e) => setAddMemberRole(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 font-medium"
-                >
-                  <option value="regular">Regular (Selected by default)</option>
-                  <option value="occasional">Occasional (Selected only when joining)</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">UPI ID (Optional)</label>
-                <input
-                  type="text"
-                  value={addMemberUpi}
-                  onChange={(e) => setAddMemberUpi(e.target.value)}
-                  placeholder="e.g. name@okaxis"
-                  className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 font-mono"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Action PIN (Min 4 chars)</label>
-                <input
-                  type="password"
-                  maxLength={16}
-                  value={addMemberPin}
-                  onChange={(e) => setAddMemberPin(e.target.value)}
-                  placeholder="1234"
-                  className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 text-center tracking-widest font-bold"
-                />
-              </div>
-
-              <div className="flex gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setIsAddMemberOpen(false)}
-                  className="flex-1 py-2 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={isAddingMember}
-                  className="flex-1 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl transition disabled:opacity-50"
-                >
-                  {isAddingMember ? 'Adding...' : 'Add Member'}
                 </button>
               </div>
             </form>

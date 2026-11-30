@@ -9,7 +9,9 @@ import {
   ArrowRight,
   TrendingUp,
   PieChart as PieIcon,
-  Plus
+  Plus,
+  UserPlus,
+  Users
 } from 'lucide-react';
 import {
   BarChart,
@@ -35,7 +37,8 @@ export function DashboardView({
   settlementSummary,
   monthlyReport,
   selectedMonth,
-  onNavigateTab
+  onNavigateTab,
+  onOpenAddMember
 }) {
   const summary = settlementSummary || {};
   const memberSummary = summary.memberSummary || [];
@@ -56,34 +59,61 @@ export function DashboardView({
 
   return (
     <div className="space-y-6">
-      {/* Top Welcome / Month Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-xs">
-        <div>
-          <h2 className="text-lg sm:text-xl font-bold text-slate-800">
-            Overview for {getMonthName(selectedMonth)}
+      {/* Top Welcome / Month Hero Banner */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-gradient-to-br from-indigo-600 via-indigo-600 to-violet-600 text-white p-5 sm:p-6 rounded-3xl shadow-lg shadow-indigo-200/60 relative overflow-hidden">
+        <div className="relative z-10">
+          <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider bg-white/15 px-2.5 py-0.5 rounded-full mb-2">
+            Monthly Overview
+          </span>
+          <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight">
+            {getMonthName(selectedMonth)}
           </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Real-time balance breakdown and settlement status for all members
+          <p className="text-xs text-indigo-100 mt-0.5">
+            Real-time balance breakdown and settlement status for {memberSummary.length} {memberSummary.length === 1 ? 'member' : 'members'}
           </p>
         </div>
 
-        <div className="flex items-center gap-2 pt-1 sm:pt-0">
+        <div className="flex items-center gap-2.5 pt-1 sm:pt-0 relative z-10">
           <button
             onClick={() => onNavigateTab('add-expense')}
-            className="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white rounded-xl text-xs font-bold shadow-sm transition touch-manipulation"
+            className="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-4 py-2.5 bg-white hover:bg-indigo-50 active:scale-95 text-indigo-700 rounded-xl text-xs font-bold shadow-sm transition touch-manipulation"
           >
             <Plus className="w-4 h-4 stroke-[2.5]" />
             <span>Add Expense</span>
           </button>
           <button
             onClick={() => onNavigateTab('settlements')}
-            className="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3 py-2.5 sm:py-2 bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 rounded-xl text-xs font-bold transition touch-manipulation"
+            className="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-4 py-2.5 bg-white/15 hover:bg-white/25 active:scale-95 text-white border border-white/25 rounded-xl text-xs font-bold backdrop-blur-xs transition touch-manipulation"
           >
-            <Scale className="w-4 h-4 text-indigo-600" />
+            <Scale className="w-4 h-4" />
             <span>Settle Up</span>
           </button>
         </div>
       </div>
+
+      {/* Onboarding prompt for brand-new accounts with only 1 member */}
+      {memberSummary.length <= 1 && onOpenAddMember && (
+        <div className="bg-gradient-to-r from-indigo-50 via-violet-50/60 to-white border border-indigo-200/80 p-4 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 bg-indigo-600 text-white rounded-xl shadow-xs flex-shrink-0">
+              <Users className="w-4 h-4" />
+            </div>
+            <div>
+              <h4 className="text-xs sm:text-sm font-bold text-slate-800">Add people to split expenses with</h4>
+              <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5">
+                Your new account starts with 1 member. Add roommates, friends, or family members anytime.
+              </p>
+            </div>
+          </div>
+          <button
+            onClick={onOpenAddMember}
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs font-bold rounded-xl shadow-xs transition touch-manipulation flex-shrink-0"
+          >
+            <UserPlus className="w-3.5 h-3.5" />
+            <span>Add Member</span>
+          </button>
+        </div>
+      )}
 
       {/* 5 Summary Metric Cards (Mobile 2-col + full width 5th card) */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-2.5 sm:gap-4">
@@ -198,22 +228,34 @@ export function DashboardView({
 
       {/* Member-wise summary: Mobile Cards (<sm) + Desktop Table (>=sm) */}
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
-        <div className="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between">
+        <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="font-bold text-slate-800 text-sm sm:text-base">Member Financial Summary</h3>
             <p className="text-[11px] sm:text-xs text-slate-500">
               Positive = Receivable (+), Negative = Payable (-)
             </p>
           </div>
-          <span
-            className={`px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-bold uppercase tracking-wider ${
-              summary.isMonthSettled
-                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                : 'bg-amber-50 text-amber-700 border border-amber-200'
-            }`}
-          >
-            {summary.settlementStatus}
-          </span>
+          <div className="flex items-center gap-2">
+            {onOpenAddMember && (
+              <button
+                type="button"
+                onClick={onOpenAddMember}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/70 transition"
+              >
+                <UserPlus className="w-3 h-3" />
+                <span>Add Member</span>
+              </button>
+            )}
+            <span
+              className={`px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-bold uppercase tracking-wider ${
+                summary.isMonthSettled
+                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                  : 'bg-amber-50 text-amber-700 border border-amber-200'
+              }`}
+            >
+              {summary.settlementStatus}
+            </span>
+          </div>
         </div>
 
         {/* MOBILE CARD VIEW (< sm) */}

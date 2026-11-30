@@ -12,6 +12,7 @@ import { Toast } from './components/Toast';
 import { PinModal } from './components/PinModal';
 import { AuthView } from './components/AuthView';
 import { PrivacyPolicyView } from './components/PrivacyPolicyModal';
+import { AddMemberModal } from './components/AddMemberModal';
 
 // Views
 import { DashboardView } from './views/DashboardView';
@@ -39,6 +40,7 @@ export function App() {
   const [isLoading, setIsLoading] = useState(false);
   const [toast, setToast] = useState(null);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isAddMemberModalOpen, setIsAddMemberModalOpen] = useState(false);
 
   // PIN Modal state
   const [pinModalState, setPinModalState] = useState({
@@ -277,6 +279,14 @@ export function App() {
         onClose={closePinModal}
       />
 
+      {/* Global Add Member Modal */}
+      <AddMemberModal
+        isOpen={isAddMemberModalOpen}
+        onClose={() => setIsAddMemberModalOpen(false)}
+        onMemberAdded={() => loadData()}
+        showToast={showToast}
+      />
+
       {/* Header */}
       <Header
         selectedMonth={selectedMonth}
@@ -303,6 +313,7 @@ export function App() {
           onCloseMobile={() => setIsMobileMenuOpen(false)}
           currentUser={currentUser}
           onLogout={handleLogout}
+          onOpenAddMember={() => setIsAddMemberModalOpen(true)}
         />
 
         {/* Main Content Area */}
@@ -321,6 +332,7 @@ export function App() {
                   settlementSummary={settlementSummary}
                   monthlyReport={monthlyReport}
                   selectedMonth={selectedMonth}
+                  onOpenAddMember={() => setIsAddMemberModalOpen(true)}
                   onNavigateTab={(tab) => {
                     if (tab === 'add-expense') setEditingExpense(null);
                     setActiveTab(tab);
@@ -333,6 +345,7 @@ export function App() {
                   members={members}
                   selectedMonth={selectedMonth}
                   editingExpense={editingExpense}
+                  onOpenAddMember={() => setIsAddMemberModalOpen(true)}
                   onCancelEdit={() => {
                     setEditingExpense(null);
                     setActiveTab('history');
@@ -397,6 +410,7 @@ export function App() {
                   onNavigateTab={setActiveTab}
                   onLogout={handleLogout}
                   onRefreshMembers={loadData}
+                  onOpenAddMember={() => setIsAddMemberModalOpen(true)}
                   showToast={showToast}
                   onRequestPin={requestPin}
                 />
