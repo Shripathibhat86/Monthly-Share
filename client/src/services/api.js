@@ -50,6 +50,9 @@ async function request(endpoint, options = {}) {
     const errorMsg = data.error || response.statusText || 'Request failed';
     const err = new Error(errorMsg);
     err.status = response.status;
+    if (data.code) err.code = data.code;
+    if (data.limitType) err.limitType = data.limitType;
+    if (data.planStatus) err.planStatus = data.planStatus;
     throw err;
   }
 
@@ -104,7 +107,15 @@ export const api = {
   createUser: (payload) => request('/auth/users', { method: 'POST', body: JSON.stringify(payload) }),
   updateUser: (id, payload) => request(`/auth/users/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
   resetUserPassword: (id, newPassword) => request(`/auth/users/${id}/password`, { method: 'PUT', body: JSON.stringify({ newPassword }) }),
+  updateUserPlan: (id, planId) => request(`/auth/users/${id}/plan`, { method: 'PUT', body: JSON.stringify({ planId }) }),
   deleteUser: (id) => request(`/auth/users/${id}`, { method: 'DELETE' }),
+
+  // Payments & Plans (Razorpay)
+  getPaymentStatus: () => request('/payments/status'),
+  getRazorpayConfig: () => request('/payments/config'),
+  saveRazorpayConfig: (payload) => request('/payments/config', { method: 'PUT', body: JSON.stringify(payload) }),
+  createRazorpayOrder: (planId) => request('/payments/create-order', { method: 'POST', body: JSON.stringify({ planId }) }),
+  verifyRazorpayPayment: (payload) => request('/payments/verify', { method: 'POST', body: JSON.stringify(payload) }),
 
   // Members
   getMembers: () => request('/members'),

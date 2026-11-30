@@ -12,6 +12,7 @@ import settlementsRouter from './routes/settlements.js';
 import reportsRouter from './routes/reports.js';
 import systemRouter from './routes/system.js';
 import backupRouter from './routes/backup.js';
+import paymentsRouter from './routes/payments.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -42,6 +43,7 @@ app.use('/api/settlements', requireAuth, settlementsRouter);
 app.use('/api/reports', requireAuth, reportsRouter);
 app.use('/api/system', requireAuth, systemRouter);
 app.use('/api/backup', requireAuth, backupRouter);
+app.use('/api/payments', requireAuth, paymentsRouter);
 
 // Serve frontend in production if built
 const clientDist = path.join(__dirname, '..', 'client', 'dist');

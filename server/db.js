@@ -135,8 +135,28 @@ export async function initDb() {
         username VARCHAR(80) UNIQUE,
         password_hash TEXT NOT NULL,
         role VARCHAR(20) NOT NULL DEFAULT 'user',
+        plan_id VARCHAR(30) NOT NULL DEFAULT 'free',
+        plan_started_at TIMESTAMP,
+        plan_expires_at TIMESTAMP,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         last_login_at TIMESTAMP
+      );
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS plan_id VARCHAR(30) NOT NULL DEFAULT 'free';
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS plan_started_at TIMESTAMP;
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS plan_expires_at TIMESTAMP;
+
+      CREATE TABLE IF NOT EXISTS payment_orders (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+        plan_id VARCHAR(30) NOT NULL,
+        amount_inr INTEGER NOT NULL,
+        currency VARCHAR(10) NOT NULL DEFAULT 'INR',
+        razorpay_order_id VARCHAR(100) NOT NULL UNIQUE,
+        razorpay_payment_id VARCHAR(100),
+        razorpay_signature TEXT,
+        status VARCHAR(20) NOT NULL DEFAULT 'created',
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        paid_at TIMESTAMP
       );
 
       CREATE TABLE IF NOT EXISTS app_settings (
@@ -214,8 +234,25 @@ export async function initDb() {
         username TEXT UNIQUE,
         password_hash TEXT NOT NULL,
         role TEXT NOT NULL DEFAULT 'user',
+        plan_id TEXT NOT NULL DEFAULT 'free',
+        plan_started_at DATETIME,
+        plan_expires_at DATETIME,
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
         last_login_at DATETIME
+      );
+
+      CREATE TABLE IF NOT EXISTS payment_orders (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+        plan_id TEXT NOT NULL,
+        amount_inr INTEGER NOT NULL,
+        currency TEXT NOT NULL DEFAULT 'INR',
+        razorpay_order_id TEXT NOT NULL UNIQUE,
+        razorpay_payment_id TEXT,
+        razorpay_signature TEXT,
+        status TEXT NOT NULL DEFAULT 'created',
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        paid_at DATETIME
       );
 
       CREATE TABLE IF NOT EXISTS app_settings (
@@ -272,6 +309,9 @@ export async function initDb() {
       );
     `);
 
+    ensureSqliteColumn('users', 'plan_id', "TEXT NOT NULL DEFAULT 'free'");
+    ensureSqliteColumn('users', 'plan_started_at', 'DATETIME');
+    ensureSqliteColumn('users', 'plan_expires_at', 'DATETIME');
     ensureSqliteColumn('members', 'user_id', 'INTEGER REFERENCES users(id) ON DELETE CASCADE');
     ensureSqliteColumn('members', 'upi_id', 'TEXT');
     ensureSqliteColumn('expenses', 'user_id', 'INTEGER REFERENCES users(id) ON DELETE CASCADE');

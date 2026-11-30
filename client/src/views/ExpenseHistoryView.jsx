@@ -56,7 +56,8 @@ export function ExpenseHistoryView({
   onRequestDeleteAll,
   onRefresh,
   showToast,
-  onNavigateTab
+  onNavigateTab,
+  onPlanLimitReached
 }) {
   const [showFilters, setShowFilters] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
@@ -539,7 +540,12 @@ export function ExpenseHistoryView({
         onRefresh();
       }
     } catch (err) {
-      setImportError(err.message || 'Import failed. Please check your PIN and try again.');
+      if (err.code === 'PLAN_LIMIT_REACHED' && onPlanLimitReached) {
+        setIsImportModalOpen(false);
+        onPlanLimitReached(err.message);
+      } else {
+        setImportError(err.message || 'Import failed. Please check your PIN and try again.');
+      }
     } finally {
       setIsImporting(false);
     }

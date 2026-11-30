@@ -13,6 +13,7 @@ import { PinModal } from './components/PinModal';
 import { AuthView } from './components/AuthView';
 import { PrivacyPolicyView } from './components/PrivacyPolicyModal';
 import { AddMemberModal } from './components/AddMemberModal';
+import { UpgradePlanModal } from './components/UpgradePlanModal';
 
 // Views
 import { DashboardView } from './views/DashboardView';
@@ -35,12 +36,14 @@ export function App() {
   const [settlementSummary, setSettlementSummary] = useState(null);
   const [monthlyReport, setMonthlyReport] = useState(null);
   const [systemInfo, setSystemInfo] = useState(null);
+  const [planStatus, setPlanStatus] = useState(null);
   const [editingExpense, setEditingExpense] = useState(null);
 
   const [isLoading, setIsLoading] = useState(false);
   const [toast, setToast] = useState(null);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isAddMemberModalOpen, setIsAddMemberModalOpen] = useState(false);
+  const [upgradeModalState, setUpgradeModalState] = useState({ isOpen: false, message: '' });
 
   // PIN Modal state
   const [pinModalState, setPinModalState] = useState({
@@ -79,7 +82,9 @@ export function App() {
     setSettlementSummary(null);
     setMonthlyReport(null);
     setSystemInfo(null);
+    setPlanStatus(null);
     setEditingExpense(null);
+    setUpgradeModalState({ isOpen: false, message: '' });
     setActiveTab('dashboard');
   };
 
@@ -127,19 +132,21 @@ export function App() {
         api.getMembers(),
         api.getExpenses({ month }),
         api.getSettlementSummary(month),
-        api.getMonthlyReport(month)
+        api.getMonthlyReport(month),
+        api.getPaymentStatus().catch(() => null)
       ];
 
       if (userOverride.role === 'admin') {
         requests.push(api.getSystemInfo());
       }
 
-      const [membersData, expensesData, summaryData, reportData, sysInfoData] = await Promise.all(requests);
+      const [membersData, expensesData, summaryData, reportData, paymentData, sysInfoData] = await Promise.all(requests);
 
       setMembers(membersData);
       setExpenses(expensesData);
       setSettlementSummary(summaryData);
       setMonthlyReport(reportData);
+      setPlanStatus(paymentData || null);
       setSystemInfo(sysInfoData || null);
     } catch (err) {
       if (err.status === 401) {
@@ -287,6 +294,16 @@ export function App() {
         showToast={showToast}
       />
 
+      {/* Global Upgrade Plan / Razorpay Modal */}
+      <UpgradePlanModal
+        isOpen={upgradeModalState.isOpen}
+        onClose={() => setUpgradeModalState({ isOpen: false, message: '' })}
+        planStatus={planStatus}
+        limitMessage={upgradeModalState.message}
+        onUpgradeSuccess={() => loadData()}
+        showToast={showToast}
+      />
+
       {/* Header */}
       <Header
         selectedMonth={selectedMonth}
@@ -332,6 +349,8 @@ export function App() {
                   settlementSummary={settlementSummary}
                   monthlyReport={monthlyReport}
                   selectedMonth={selectedMonth}
+                  planStatus={planStatus}
+                  onOpenUpgrade={() => setUpgradeModalState({ isOpen: true, message: '' })}
                   onOpenAddMember={() => setIsAddMemberModalOpen(true)}
                   onNavigateTab={(tab) => {
                     if (tab === 'add-expense') setEditingExpense(null);
@@ -346,6 +365,7 @@ export function App() {
                   selectedMonth={selectedMonth}
                   editingExpense={editingExpense}
                   onOpenAddMember={() => setIsAddMemberModalOpen(true)}
+                  onPlanLimitReached={(msg) => setUpgradeModalState({ isOpen: true, message: msg })}
                   onCancelEdit={() => {
                     setEditingExpense(null);
                     setActiveTab('history');
@@ -368,6 +388,7 @@ export function App() {
                   onEditExpense={handleEditExpense}
                   onRequestDelete={handleRequestDelete}
                   onRequestDeleteAll={handleRequestDeleteAll}
+                  onPlanLimitReached={(msg) => setUpgradeModalState({ isOpen: true, message: msg })}
                   onRefresh={loadData}
                   showToast={showToast}
                   onNavigateTab={setActiveTab}
@@ -406,6 +427,8 @@ export function App() {
                   members={members}
                   systemInfo={systemInfo}
                   currentUser={currentUser}
+                  planStatus={planStatus}
+                  onOpenUpgrade={() => setUpgradeModalState({ isOpen: true, message: '' })}
                   onUserUpdated={(updatedUser) => setCurrentUser(updatedUser)}
                   onNavigateTab={setActiveTab}
                   onLogout={handleLogout}

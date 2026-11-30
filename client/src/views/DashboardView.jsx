@@ -11,7 +11,8 @@ import {
   PieChart as PieIcon,
   Plus,
   UserPlus,
-  Users
+  Users,
+  Crown
 } from 'lucide-react';
 import {
   BarChart,
@@ -38,7 +39,9 @@ export function DashboardView({
   monthlyReport,
   selectedMonth,
   onNavigateTab,
-  onOpenAddMember
+  onOpenAddMember,
+  planStatus,
+  onOpenUpgrade
 }) {
   const summary = settlementSummary || {};
   const memberSummary = summary.memberSummary || [];
@@ -114,6 +117,46 @@ export function DashboardView({
           </button>
         </div>
       )}
+
+      {/* Yearly Plan & Quota Banner (Normal Accounts) */}
+      {planStatus && planStatus.plan?.id !== 'unlimited' && onOpenUpgrade && (() => {
+        const { plan, usage, isExpired } = planStatus;
+        const txPct = plan.transactionLimit ? Math.min(100, Math.round((usage.transactionsUsed / plan.transactionLimit) * 100)) : 0;
+        const nearLimit = (plan.transactionLimit && usage.transactionsUsed >= plan.transactionLimit) ||
+          (plan.receiptLimit && usage.receiptsUsed >= plan.receiptLimit) || isExpired;
+        return (
+          <div className={`p-3.5 sm:p-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs ${
+            nearLimit ? 'bg-amber-50/80 border-amber-300' : 'bg-white border-slate-200/80'
+          }`}>
+            <div className="flex items-center gap-3 min-w-0">
+              <div className={`p-2 rounded-xl flex-shrink-0 ${nearLimit ? 'bg-amber-500 text-white' : 'bg-indigo-50 text-indigo-600'}`}>
+                <Crown className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-xs sm:text-sm font-bold text-slate-800">{plan.name}</span>
+                  <span className="text-[11px] font-semibold text-slate-500">
+                    {usage.transactionsUsed}/{plan.transactionLimit} Transactions • {usage.receiptsUsed}/{plan.receiptLimit} Receipts
+                  </span>
+                </div>
+                <div className="w-full max-w-xs h-1.5 bg-slate-200 rounded-full overflow-hidden mt-1.5">
+                  <div
+                    className={`h-full rounded-full ${nearLimit ? 'bg-amber-500' : 'bg-indigo-600'}`}
+                    style={{ width: `${txPct}%` }}
+                  />
+                </div>
+              </div>
+            </div>
+            <button
+              onClick={onOpenUpgrade}
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl transition flex-shrink-0"
+            >
+              <Crown className="w-3.5 h-3.5 text-amber-400" />
+              <span>{plan.id === 'free' ? 'Upgrade (₹199/yr)' : 'Manage Plan'}</span>
+            </button>
+          </div>
+        );
+      })()}
 
       {/* 5 Summary Metric Cards (Mobile 2-col + full width 5th card) */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-2.5 sm:gap-4">

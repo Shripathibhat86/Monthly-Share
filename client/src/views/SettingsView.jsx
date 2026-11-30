@@ -16,7 +16,11 @@ import {
   ShieldCheck,
   User,
   LogOut,
-  Lock
+  Lock,
+  CreditCard,
+  Crown,
+  Eye,
+  EyeOff
 } from 'lucide-react';
 import { api, fetchAuthorizedBlob } from '../services/api';
 import { saveAndShareBlob } from '../utils/fileExport';
@@ -26,6 +30,8 @@ export function SettingsView({
   members = [],
   systemInfo,
   currentUser,
+  planStatus,
+  onOpenUpgrade,
   onUserUpdated,
   onNavigateTab,
   onLogout,
@@ -61,6 +67,14 @@ export function SettingsView({
   const [registeredUsers, setRegisteredUsers] = useState([]);
   const [isLoadingUsers, setIsLoadingUsers] = useState(false);
 
+  // Admin: Razorpay Payment Settings
+  const [rzpKeyId, setRzpKeyId] = useState('');
+  const [rzpKeySecret, setRzpKeySecret] = useState('');
+  const [rzpMode, setRzpMode] = useState('test');
+  const [rzpMeta, setRzpMeta] = useState({ configured: false, hasSecret: false, secretMasked: '', source: 'none' });
+  const [showRzpSecret, setShowRzpSecret] = useState(false);
+  const [isSavingRzp, setIsSavingRzp] = useState(false);
+
   // Self-delete account (for normal users) & Privacy Policy modal
   const [isDeleteAccountOpen, setIsDeleteAccountOpen] = useState(false);
   const [deletePassword, setDeletePassword] = useState('');
@@ -70,8 +84,52 @@ export function SettingsView({
   useEffect(() => {
     if (isAdmin) {
       loadUsers();
+      loadRazorpayConfig();
     }
   }, [isAdmin]);
+
+  const loadRazorpayConfig = async () => {
+    try {
+      const cfg = await api.getRazorpayConfig();
+      setRzpKeyId(cfg.keyId || '');
+      setRzpMode(cfg.mode || 'test');
+      setRzpMeta({
+        configured: Boolean(cfg.configured),
+        hasSecret: Boolean(cfg.hasSecret),
+        secretMasked: cfg.secretMasked || '',
+        source: cfg.source || 'none'
+      });
+    } catch (err) {
+      console.error('Failed to load Razorpay config:', err);
+    }
+  };
+
+  const handleSaveRazorpayConfig = async (e) => {
+    e.preventDefault();
+    setIsSavingRzp(true);
+    try {
+      const res = await api.saveRazorpayConfig({
+        keyId: rzpKeyId.trim(),
+        keySecret: rzpKeySecret.trim(),
+        mode: rzpMode
+      });
+      showToast({ type: 'success', message: res.message || 'Razorpay settings saved!' });
+      setRzpKeySecret('');
+      if (res.config) {
+        setRzpMeta({
+          configured: Boolean(res.config.configured),
+          hasSecret: Boolean(res.config.hasSecret),
+          secretMasked: res.config.secretMasked || '',
+          source: res.config.source || 'database'
+        });
+      }
+      onRefreshMembers?.();
+    } catch (err) {
+      showToast({ type: 'error', message: err.message || 'Failed to save Razorpay settings' });
+    } finally {
+      setIsSavingRzp(false);
+    }
+  };
 
   const loadUsers = async () => {
     setIsLoadingUsers(true);
@@ -497,9 +555,228 @@ export function SettingsView({
         </div>
       </div>
 
+      {/* Section: Yearly Subscription Plan & Usage */}
+      {planStatus && (
+        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+          <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <div className="p-1.5 bg-amber-50 text-amber-600 rounded-lg">
+                <Crown className="w-4 h-4" />
+              </div>
+              <div>
+                <h3 className="font-bold text-slate-800 text-sm sm:text-base">
+                  Plan & Yearly Limits
+                </h3>
+                <p className="text-xs text-slate-500">
+                  {isAdmin
+                    ? 'Admin accounts have unlimited transactions and receipt uploads'
+                    : 'Free: 10 transactions • ₹199/yr: 200 tx & 50 receipts • ₹299/yr: 400 tx & 100 photos'}
+                </p>
+              </div>
+            </div>
+
+            {!isAdmin && onOpenUpgrade && (
+              <button
+                onClick={onOpenUpgrade}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-xs transition"
+              >
+                <Crown className="w-3.5 h-3.5 text-amber-300" />
+                <span>{planStatus.plan?.id === 'free' ? 'Upgrade Plan' : 'Renew / Upgrade'}</span>
+              </button>
+            )}
+          </div>
+
+          <div className="p-4 sm:p-6 space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+              <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200/80">
+                <span className="text-slate-400 block font-medium">Current Plan</span>
+                <span className="font-bold text-slate-800 text-sm">{planStatus.plan?.name}</span>
+                {planStatus.expiresAt && !isAdmin && (
+                  <span className="text-[10px] text-slate-500 block mt-0.5">
+                    Expires: {new Date(planStatus.expiresAt).toLocaleDateString('en-IN')}
+                  </span>
+                )}
+              </div>
+              <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200/80">
+                <span className="text-slate-400 block font-medium">Transactions Used</span>
+                <span className="font-bold text-slate-800 text-sm">
+                  {planStatus.usage?.transactionsUsed || 0} / {planStatus.usage?.transactionsLimit ?? 'Unlimited'}
+                </span>
+              </div>
+              <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200/80">
+                <span className="text-slate-400 block font-medium">Receipt Photos Used</span>
+                <span className="font-bold text-slate-800 text-sm">
+                  {planStatus.usage?.receiptsUsed || 0} / {planStatus.usage?.receiptsLimit ?? 'Unlimited'}
+                </span>
+              </div>
+            </div>
+
+            {Array.isArray(planStatus.orders) && planStatus.orders.length > 0 && (
+              <div className="pt-2">
+                <h4 className="text-xs font-bold text-slate-700 mb-2">Recent Razorpay Payments</h4>
+                <div className="overflow-x-auto border border-slate-200/80 rounded-xl">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-slate-50 text-slate-500 uppercase text-[10px] font-bold border-b border-slate-100">
+                      <tr>
+                        <th className="py-2 px-3">Date</th>
+                        <th className="py-2 px-3">Plan</th>
+                        <th className="py-2 px-3 text-right">Amount</th>
+                        <th className="py-2 px-3">Payment ID</th>
+                        <th className="py-2 px-3 text-center">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {planStatus.orders.map((o) => (
+                        <tr key={o.id}>
+                          <td className="py-2 px-3 text-slate-500 whitespace-nowrap">
+                            {new Date(o.paid_at || o.created_at).toLocaleDateString('en-IN')}
+                          </td>
+                          <td className="py-2 px-3 font-semibold text-slate-700">
+                            {o.plan_id === 'yearly_299' ? 'Pro Yearly (₹299)' : 'Standard Yearly (₹199)'}
+                          </td>
+                          <td className="py-2 px-3 text-right font-bold text-slate-800">₹{o.amount_inr}</td>
+                          <td className="py-2 px-3 font-mono text-[11px] text-slate-500">
+                            {o.razorpay_payment_id || o.razorpay_order_id}
+                          </td>
+                          <td className="py-2 px-3 text-center">
+                            <span
+                              className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase ${
+                                o.status === 'paid'
+                                  ? 'bg-emerald-100 text-emerald-800'
+                                  : o.status === 'failed'
+                                  ? 'bg-rose-100 text-rose-700'
+                                  : 'bg-amber-100 text-amber-800'
+                              }`}
+                            >
+                              {o.status}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* ADMIN-ONLY SECTIONS */}
       {isAdmin && (
         <>
+          {/* Admin: Razorpay Payment Settings */}
+          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+            <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <div className="p-1.5 bg-indigo-50 text-indigo-600 rounded-lg">
+                  <CreditCard className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-slate-800 text-sm sm:text-base">
+                    Admin: Payment Settings (Razorpay)
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Accept ₹199/year and ₹299/year subscription payments via UPI, Cards & Netbanking
+                  </p>
+                </div>
+              </div>
+
+              <span
+                className={`text-[11px] font-bold px-2.5 py-1 rounded-full ${
+                  rzpMeta.configured
+                    ? rzpMode === 'live'
+                      ? 'bg-emerald-100 text-emerald-800'
+                      : 'bg-amber-100 text-amber-800'
+                    : 'bg-slate-100 text-slate-600'
+                }`}
+              >
+                {rzpMeta.configured
+                  ? `Connected (${rzpMode.toUpperCase()} Mode)`
+                  : 'Not Configured'}
+              </span>
+            </div>
+
+            <form onSubmit={handleSaveRazorpayConfig} className="p-4 sm:p-6 space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Razorpay Key ID *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={rzpKeyId}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setRzpKeyId(val);
+                      if (val.startsWith('rzp_live_')) setRzpMode('live');
+                      else if (val.startsWith('rzp_test_')) setRzpMode('test');
+                    }}
+                    placeholder="rzp_test_xxxxxxxxxxxx or rzp_live_xxxxxxxxxxxx"
+                    className="w-full px-3 py-2 text-xs font-mono bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Gateway Mode
+                  </label>
+                  <select
+                    value={rzpMode}
+                    onChange={(e) => setRzpMode(e.target.value)}
+                    className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 font-semibold"
+                  >
+                    <option value="test">Test Mode</option>
+                    <option value="live">Live Mode</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Razorpay Key Secret {rzpMeta.hasSecret ? '(Saved — leave blank to keep existing)' : '*'}
+                </label>
+                <div className="relative">
+                  <input
+                    type={showRzpSecret ? 'text' : 'password'}
+                    required={!rzpMeta.hasSecret}
+                    value={rzpKeySecret}
+                    onChange={(e) => setRzpKeySecret(e.target.value)}
+                    placeholder={rzpMeta.hasSecret ? `Current: ${rzpMeta.secretMasked}` : 'Enter your Razorpay Key Secret'}
+                    className="w-full px-3 pr-9 py-2 text-xs font-mono bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowRzpSecret(!showRzpSecret)}
+                    className="absolute right-2.5 top-2 text-slate-400 hover:text-slate-600"
+                  >
+                    {showRzpSecret ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <div className="p-3.5 bg-indigo-50/60 border border-indigo-100 rounded-xl text-[11px] text-indigo-950 space-y-1">
+                <div className="font-bold">How to set up Razorpay:</div>
+                <p className="text-indigo-900/80 leading-relaxed">
+                  1. Log in to <strong>dashboard.razorpay.com</strong> → go to <strong>Account &amp; Settings → API Keys</strong>.<br />
+                  2. Click <strong>Generate Key</strong> (use <strong>Test Mode</strong> first for sandbox testing, then switch to <strong>Live Mode</strong> after KYC approval).<br />
+                  3. Paste the <strong>Key ID</strong> and <strong>Key Secret</strong> above and click <strong>Save Razorpay Settings</strong> (they are stored securely on the server).
+                </p>
+              </div>
+
+              <div className="flex justify-end">
+                <button
+                  type="submit"
+                  disabled={isSavingRzp}
+                  className="px-4 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-xs transition disabled:opacity-50"
+                >
+                  {isSavingRzp ? 'Saving...' : 'Save Razorpay Settings'}
+                </button>
+              </div>
+            </form>
+          </div>
+
           {/* Admin: Registered Accounts Management */}
           <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
             <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">

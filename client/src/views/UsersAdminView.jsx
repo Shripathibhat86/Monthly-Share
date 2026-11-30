@@ -45,6 +45,7 @@ export function UsersAdminView({ currentUser, showToast, onCurrentUserUpdated })
   const [editEmail, setEditEmail] = useState('');
   const [editUsername, setEditUsername] = useState('');
   const [editRole, setEditRole] = useState('user');
+  const [editPlanId, setEditPlanId] = useState('free');
   const [isSavingEdit, setIsSavingEdit] = useState(false);
 
   // Reset Password Modal
@@ -126,6 +127,7 @@ export function UsersAdminView({ currentUser, showToast, onCurrentUserUpdated })
     setEditEmail(u.email || '');
     setEditUsername(u.username || '');
     setEditRole(u.role || 'user');
+    setEditPlanId(u.plan_id || 'free');
   };
 
   const handleSaveEdit = async (e) => {
@@ -139,6 +141,9 @@ export function UsersAdminView({ currentUser, showToast, onCurrentUserUpdated })
         username: editUsername.trim(),
         role: editRole
       });
+      if (editRole !== 'admin' && editPlanId !== (editingUser.plan_id || 'free')) {
+        await api.updateUserPlan(editingUser.id, editPlanId);
+      }
       showToast?.({ type: 'success', message: res.message || 'User updated successfully!' });
       if (Number(editingUser.id) === Number(currentUser?.id) && res.user && onCurrentUserUpdated) {
         onCurrentUserUpdated(res.user);
@@ -365,6 +370,7 @@ export function UsersAdminView({ currentUser, showToast, onCurrentUserUpdated })
                     <th className="py-3 px-4">User</th>
                     <th className="py-3 px-4">Email / Username</th>
                     <th className="py-3 px-4">Role</th>
+                    <th className="py-3 px-4">Plan</th>
                     <th className="py-3 px-4 text-center">Members</th>
                     <th className="py-3 px-4 text-center">Expenses</th>
                     <th className="py-3 px-4">Created</th>
@@ -392,6 +398,27 @@ export function UsersAdminView({ currentUser, showToast, onCurrentUserUpdated })
                             }`}
                           >
                             {u.role}
+                          </span>
+                        </td>
+                        <td className="py-3.5 px-4">
+                          <span
+                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                              isAdminRole
+                                ? 'bg-indigo-50 text-indigo-700'
+                                : u.plan_id === 'yearly_299'
+                                ? 'bg-violet-100 text-violet-800'
+                                : u.plan_id === 'yearly_199'
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : 'bg-slate-100 text-slate-600'
+                            }`}
+                          >
+                            {isAdminRole
+                              ? 'Unlimited'
+                              : u.plan_id === 'yearly_299'
+                              ? '₹299/yr'
+                              : u.plan_id === 'yearly_199'
+                              ? '₹199/yr'
+                              : 'Free (10)'}
                           </span>
                         </td>
                         <td className="py-3.5 px-4 text-center font-semibold text-slate-700">{u.member_count}</td>
@@ -607,6 +634,21 @@ export function UsersAdminView({ currentUser, showToast, onCurrentUserUpdated })
                   <p className="text-[10px] text-slate-400 mt-1">You cannot change your own role.</p>
                 )}
               </div>
+
+              {editRole !== 'admin' && (
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Yearly Subscription Plan</label>
+                  <select
+                    value={editPlanId}
+                    onChange={(e) => setEditPlanId(e.target.value)}
+                    className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 font-medium"
+                  >
+                    <option value="free">Free Starter (10 transactions)</option>
+                    <option value="yearly_199">Standard Yearly — ₹199 (200 tx, 50 receipts)</option>
+                    <option value="yearly_299">Pro Yearly — ₹299 (400 tx, 100 photos)</option>
+                  </select>
+                </div>
+              )}
 
               <div className="flex gap-2 pt-2">
                 <button

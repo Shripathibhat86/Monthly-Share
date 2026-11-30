@@ -306,7 +306,7 @@ router.delete('/me', requireAuth, async (req, res) => {
 router.get('/users', requireAuth, requireAdmin, async (req, res) => {
   try {
     const usersRes = await query(
-      `SELECT u.id, u.name, u.email, u.username, u.role, u.created_at, u.last_login_at,
+      `SELECT u.id, u.name, u.email, u.username, u.role, u.plan_id, u.plan_started_at, u.plan_expires_at, u.created_at, u.last_login_at,
               (SELECT COUNT(*) FROM members m WHERE m.user_id = u.id) as member_count,
               (SELECT COUNT(*) FROM expenses e WHERE e.user_id = u.id) as expense_count
        FROM users u
@@ -470,6 +470,41 @@ router.put('/users/:id/password', requireAuth, requireAdmin, async (req, res) =>
     res.json({
       success: true,
       message: `Password reset successfully for ${targetRes.rows[0].name}`
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// PUT manually assign/update a user's subscription plan (Admin only)
+router.put('/users/:id/plan', requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const targetId = Number(req.params.id);
+    const { planId } = req.body;
+    const validPlans = ['free', 'yearly_199', 'yearly_299'];
+    if (!validPlans.includes(planId)) {
+      return res.status(400).json({ error: 'Invalid planId. Must be free, yearly_199, or yearly_299' });
+    }
+
+    const targetRes = await query('SELECT id, name FROM users WHERE id = ?', [targetId]);
+    if (targetRes.rows.length === 0) {
+      return res.status(404).json({ error: 'User account not found' });
+    }
+
+    if (planId === 'free') {
+      await query('UPDATE users SET plan_id = ?, plan_started_at = NULL, plan_expires_at = NULL WHERE id = ?', ['free', targetId]);
+    } else {
+      const now = new Date();
+      const expires = new Date(now.getTime() + 365 * 24 * 60 * 60 * 1000);
+      await query(
+        'UPDATE users SET plan_id = ?, plan_started_at = ?, plan_expires_at = ? WHERE id = ?',
+        [planId, now.toISOString(), expires.toISOString(), targetId]
+      );
+    }
+
+    res.json({
+      success: true,
+      message: `Plan updated to ${planId} for ${targetRes.rows[0].name}`
     });
   } catch (err) {
     res.status(500).json({ error: err.message });

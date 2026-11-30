@@ -46,7 +46,8 @@ export function AddExpenseView({
   onExpenseSaved,
   showToast,
   onRequestPin,
-  onOpenAddMember
+  onOpenAddMember,
+  onPlanLimitReached
 }) {
   const [title, setTitle] = useState('');
   const [date, setDate] = useState(getCurrentDateISO());
@@ -313,6 +314,9 @@ export function AddExpenseView({
                 showToast({ type: 'success', message: 'Expense updated and balances recalculated!' });
                 onExpenseSaved();
               } catch (err) {
+                if (err.code === 'PLAN_LIMIT_REACHED' && onPlanLimitReached) {
+                  onPlanLimitReached(err.message);
+                }
                 setErrorMessage(err.message || 'Failed to save expense');
               } finally {
                 setIsSubmitting(false);
@@ -342,6 +346,9 @@ export function AddExpenseView({
                 showToast({ type: 'success', message: 'Expense recorded and balances recalculated!' });
                 onExpenseSaved();
               } catch (err) {
+                if (err.code === 'PLAN_LIMIT_REACHED' && onPlanLimitReached) {
+                  onPlanLimitReached(err.message);
+                }
                 setErrorMessage(err.message || 'Failed to save expense');
               } finally {
                 setIsSubmitting(false);
@@ -356,6 +363,9 @@ export function AddExpenseView({
         }
       }
     } catch (err) {
+      if (err.code === 'PLAN_LIMIT_REACHED' && onPlanLimitReached) {
+        onPlanLimitReached(err.message);
+      }
       setErrorMessage(err.message || 'Failed to save expense');
     } finally {
       setIsSubmitting(false);

@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { query } from '../db.js';
 import { verifyMemberPinOrPassword } from '../auth.js';
+import { checkUserQuota } from '../plans.js';
 import {
   calculateEqualSplit,
   calculatePercentageSplit,
@@ -260,6 +261,21 @@ router.post('/', async (req, res) => {
 
     const formattedDate = normalizeDate(date);
 
+    // Enforce yearly transaction and receipt upload quota
+    const hasReceiptUpload = Boolean(receipt_data && String(receipt_data).trim());
+    const quota = await checkUserQuota(req.user.id, req.user.role, {
+      addingTransactions: 1,
+      addingReceipts: hasReceiptUpload ? 1 : 0
+    });
+    if (!quota.allowed) {
+      return res.status(402).json({
+        error: quota.message,
+        code: 'PLAN_LIMIT_REACHED',
+        limitType: quota.limitType,
+        planStatus: quota.status
+      });
+    }
+
     // Calculate participant allocations
     let allocations = [];
     if (split_method === 'equal') {
@@ -348,6 +364,24 @@ router.post('/import', async (req, res) => {
 
     if (!Array.isArray(importList) || importList.length === 0) {
       return res.status(400).json({ error: 'No expenses provided in import list' });
+    }
+
+    const validImportCount = importList.filter(
+      (item) => item?.title?.trim() && Number(item.amount) > 0 && item.paid_by_member_id
+    ).length;
+    if (validImportCount > 0) {
+      const quota = await checkUserQuota(req.user.id, req.user.role, {
+        addingTransactions: validImportCount,
+        addingReceipts: 0
+      });
+      if (!quota.allowed) {
+        return res.status(402).json({
+          error: quota.message,
+          code: 'PLAN_LIMIT_REACHED',
+          limitType: quota.limitType,
+          planStatus: quota.status
+        });
+      }
     }
 
     const membersRes = await query('SELECT id, name FROM members WHERE user_id = ?', [req.user.id]);
@@ -443,7 +477,7 @@ router.post('/import', async (req, res) => {
 router.put('/:id', async (req, res) => {
   try {
     const { id } = req.params;
-    const existingExp = await query('SELECT id FROM expenses WHERE id = ? AND user_id = ?', [Number(id), req.user.id]);
+    const existingExp = await query('SELECT id, receipt_data FROM expenses WHERE id = ? AND user_id = ?', [Number(id), req.user.id]);
     if (existingExp.rows.length === 0) {
       return res.status(404).json({ error: 'Expense not found' });
     }
@@ -488,6 +522,24 @@ router.put('/:id', async (req, res) => {
     }
 
     const formattedDate = normalizeDate(date);
+
+    // If adding a new receipt where there wasn't one before, enforce receipt quota
+    const previouslyHadReceipt = Boolean(existingExp.rows[0].receipt_data && String(existingExp.rows[0].receipt_data).trim());
+    const nowHasReceipt = Boolean(receipt_data && String(receipt_data).trim());
+    if (!previouslyHadReceipt && nowHasReceipt) {
+      const quota = await checkUserQuota(req.user.id, req.user.role, {
+        addingTransactions: 0,
+        addingReceipts: 1
+      });
+      if (!quota.allowed) {
+        return res.status(402).json({
+          error: quota.message,
+          code: 'PLAN_LIMIT_REACHED',
+          limitType: quota.limitType,
+          planStatus: quota.status
+        });
+      }
+    }
 
     let allocations = [];
     if (split_method === 'equal') {
