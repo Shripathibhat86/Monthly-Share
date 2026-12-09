@@ -3,10 +3,8 @@ import {
   Calendar,
   ChevronLeft,
   ChevronRight,
-  Wifi,
   Menu,
   IndianRupee,
-  ShieldCheck,
   LogOut,
   User
 } from 'lucide-react';
@@ -15,7 +13,6 @@ import { getMonthName } from '../utils/formatters';
 export function Header({
   selectedMonth,
   onMonthChange,
-  systemInfo,
   onToggleMobileMenu,
   currentUser,
   membersCount = 0,
@@ -151,22 +148,8 @@ export function Header({
             </div>
           </div>
 
-          {/* Right: User Account Badge & Admin Badges */}
+          {/* Right: User Account Badge */}
           <div className="flex items-center gap-1.5 sm:gap-2">
-            {isAdmin && systemInfo && !systemInfo.restricted && (
-              <>
-                <div className="hidden xl:flex items-center gap-1.5 px-2.5 py-1 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-full text-xs font-medium shadow-xs">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                  <Wifi className="w-3.5 h-3.5" />
-                  <span>Port {systemInfo?.port || 3002}</span>
-                </div>
-                <div className="hidden xl:flex items-center gap-1 px-2.5 py-1 bg-slate-100 border border-slate-200 text-slate-600 rounded-full text-xs font-medium">
-                  <ShieldCheck className="w-3.5 h-3.5 text-indigo-500" />
-                  <span>{systemInfo?.database?.type || 'SQLite'}</span>
-                </div>
-              </>
-            )}
-
             {currentUser && (
               <>
                 <button
