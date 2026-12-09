@@ -273,37 +273,6 @@ export function App() {
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col antialiased">
-      {/* Toast Notification */}
-      <Toast toast={toast} onClose={() => setToast(null)} />
-
-      {/* Global PIN Modal */}
-      <PinModal
-        isOpen={pinModalState.isOpen}
-        title={pinModalState.title}
-        message={pinModalState.message}
-        members={members}
-        onConfirm={pinModalState.onConfirm}
-        onClose={closePinModal}
-      />
-
-      {/* Global Add Member Modal */}
-      <AddMemberModal
-        isOpen={isAddMemberModalOpen}
-        onClose={() => setIsAddMemberModalOpen(false)}
-        onMemberAdded={() => loadData()}
-        showToast={showToast}
-      />
-
-      {/* Global Upgrade Plan / Razorpay Modal */}
-      <UpgradePlanModal
-        isOpen={upgradeModalState.isOpen}
-        onClose={() => setUpgradeModalState({ isOpen: false, message: '' })}
-        planStatus={planStatus}
-        limitMessage={upgradeModalState.message}
-        onUpgradeSuccess={() => loadData()}
-        showToast={showToast}
-      />
-
       {/* Header */}
       <Header
         selectedMonth={selectedMonth}
@@ -454,6 +423,34 @@ export function App() {
         }}
         pendingCount={settlementSummary?.pendingSettlementCount || 0}
       />
+
+      {/* Global Modals & Toast rendered above page modals */}
+      <PinModal
+        isOpen={pinModalState.isOpen}
+        title={pinModalState.title}
+        message={pinModalState.message}
+        members={members}
+        onConfirm={pinModalState.onConfirm}
+        onClose={closePinModal}
+      />
+
+      <AddMemberModal
+        isOpen={isAddMemberModalOpen}
+        onClose={() => setIsAddMemberModalOpen(false)}
+        onMemberAdded={() => loadData()}
+        showToast={showToast}
+      />
+
+      <UpgradePlanModal
+        isOpen={upgradeModalState.isOpen}
+        onClose={() => setUpgradeModalState({ isOpen: false, message: '' })}
+        planStatus={planStatus}
+        limitMessage={upgradeModalState.message}
+        onUpgradeSuccess={() => loadData()}
+        showToast={showToast}
+      />
+
+      <Toast toast={toast} onClose={() => setToast(null)} />
     </div>
   );
 }

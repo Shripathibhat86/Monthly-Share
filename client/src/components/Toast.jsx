@@ -17,7 +17,7 @@ export function Toast({ toast, onClose }) {
   };
 
   return (
-    <div className="fixed bottom-6 right-6 z-50 max-w-md animate-fade-in no-print">
+    <div className="fixed bottom-6 right-6 z-[70] max-w-md animate-fade-in no-print">
       <div className={`flex items-start gap-3 p-4 rounded-xl border shadow-lg ${bgColors[toast.type || 'info']}`}>
         {icons[toast.type || 'info']}
         <div className="flex-1 text-sm font-medium pr-2">
