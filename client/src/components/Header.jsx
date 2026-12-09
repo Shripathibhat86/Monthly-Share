@@ -67,7 +67,7 @@ export function Header({
   const isAdmin = currentUser?.role === 'admin';
 
   return (
-    <header className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-3 sm:px-6 lg:px-8 pb-2.5 sm:pb-3.5 pt-[calc(0.625rem+env(safe-area-inset-top,0px))] sm:pt-[calc(0.875rem+env(safe-area-inset-top,0px))] no-print shadow-xs">
+    <header className="sticky top-0 z-20 bg-white/85 backdrop-blur-xl border-b border-slate-200/70 px-3 sm:px-6 lg:px-8 pb-2.5 sm:pb-3.5 pt-[calc(0.625rem+env(safe-area-inset-top,0px))] sm:pt-[calc(0.875rem+env(safe-area-inset-top,0px))] no-print shadow-[0_2px_16px_rgba(15,23,42,0.04)]">
       <div className="flex items-center justify-between gap-2 sm:gap-4 max-w-7xl mx-auto">
         {/* Left: Mobile menu toggle & app logo/title */}
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">

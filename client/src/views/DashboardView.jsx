@@ -63,15 +63,17 @@ export function DashboardView({
   return (
     <div className="space-y-6">
       {/* Top Welcome / Month Hero Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-gradient-to-br from-indigo-600 via-indigo-600 to-violet-600 text-white p-5 sm:p-6 rounded-3xl shadow-lg shadow-indigo-200/60 relative overflow-hidden">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-gradient-to-br from-indigo-600 via-indigo-600 to-violet-600 text-white p-5 sm:p-6 rounded-3xl shadow-xl shadow-indigo-200/70 relative overflow-hidden">
+        <div className="pointer-events-none absolute -right-10 -top-12 w-44 h-44 rounded-full bg-white/10 blur-2xl" />
+        <div className="pointer-events-none absolute -left-8 -bottom-14 w-36 h-36 rounded-full bg-violet-400/20 blur-2xl" />
         <div className="relative z-10">
-          <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider bg-white/15 px-2.5 py-0.5 rounded-full mb-2">
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider bg-white/15 px-3 py-0.5 rounded-full mb-2 border border-white/15">
             Monthly Overview
           </span>
-          <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight">
+          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">
             {getMonthName(selectedMonth)}
           </h2>
-          <p className="text-xs text-indigo-100 mt-0.5">
+          <p className="text-xs sm:text-sm text-indigo-100 mt-0.5">
             Real-time balance breakdown and settlement status for {memberSummary.length} {memberSummary.length === 1 ? 'member' : 'members'}
           </p>
         </div>
@@ -79,14 +81,14 @@ export function DashboardView({
         <div className="flex items-center gap-2.5 pt-1 sm:pt-0 relative z-10">
           <button
             onClick={() => onNavigateTab('add-expense')}
-            className="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-4 py-2.5 bg-white hover:bg-indigo-50 active:scale-95 text-indigo-700 rounded-xl text-xs font-bold shadow-sm transition touch-manipulation"
+            className="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-4 py-2.5 bg-white hover:bg-indigo-50 active:scale-95 text-indigo-700 rounded-2xl text-xs sm:text-sm font-bold shadow-sm transition touch-manipulation"
           >
             <Plus className="w-4 h-4 stroke-[2.5]" />
             <span>Add Expense</span>
           </button>
           <button
             onClick={() => onNavigateTab('settlements')}
-            className="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-4 py-2.5 bg-white/15 hover:bg-white/25 active:scale-95 text-white border border-white/25 rounded-xl text-xs font-bold backdrop-blur-xs transition touch-manipulation"
+            className="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-4 py-2.5 bg-white/15 hover:bg-white/25 active:scale-95 text-white border border-white/25 rounded-2xl text-xs sm:text-sm font-bold backdrop-blur-xs transition touch-manipulation"
           >
             <Scale className="w-4 h-4" />
             <span>Settle Up</span>
@@ -161,7 +163,7 @@ export function DashboardView({
       {/* 5 Summary Metric Cards (Mobile 2-col + full width 5th card) */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-2.5 sm:gap-4">
         {/* 1. Total expenses */}
-        <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col justify-between">
+        <div className="bg-white/95 p-3.5 sm:p-4 rounded-2xl border border-slate-200/70 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all flex flex-col justify-between">
           <div className="flex items-center justify-between text-slate-500 mb-2">
             <span className="text-[11px] sm:text-xs font-semibold text-slate-600">Total Spent</span>
             <div className="p-1.5 sm:p-2 bg-indigo-50 text-indigo-600 rounded-xl">
@@ -177,7 +179,7 @@ export function DashboardView({
         </div>
 
         {/* 2. Total amount paid */}
-        <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col justify-between">
+        <div className="bg-white/95 p-3.5 sm:p-4 rounded-2xl border border-slate-200/70 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all flex flex-col justify-between">
           <div className="flex items-center justify-between text-slate-500 mb-2">
             <span className="text-[11px] sm:text-xs font-semibold text-slate-600">Total Paid</span>
             <div className="p-1.5 sm:p-2 bg-emerald-50 text-emerald-600 rounded-xl">
@@ -193,7 +195,7 @@ export function DashboardView({
         </div>
 
         {/* 3. Number of expenses */}
-        <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col justify-between">
+        <div className="bg-white/95 p-3.5 sm:p-4 rounded-2xl border border-slate-200/70 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all flex flex-col justify-between">
           <div className="flex items-center justify-between text-slate-500 mb-2">
             <span className="text-[11px] sm:text-xs font-semibold text-slate-600">Transactions</span>
             <div className="p-1.5 sm:p-2 bg-blue-50 text-blue-600 rounded-xl">
@@ -209,7 +211,7 @@ export function DashboardView({
         </div>
 
         {/* 4. Number of pending settlements */}
-        <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col justify-between">
+        <div className="bg-white/95 p-3.5 sm:p-4 rounded-2xl border border-slate-200/70 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all flex flex-col justify-between">
           <div className="flex items-center justify-between text-slate-500 mb-2">
             <span className="text-[11px] sm:text-xs font-semibold text-slate-600">Pending Transfers</span>
             <div className={`p-1.5 sm:p-2 rounded-xl ${summary.pendingSettlementCount > 0 ? 'bg-amber-50 text-amber-600' : 'bg-emerald-50 text-emerald-600'}`}>
@@ -227,7 +229,7 @@ export function DashboardView({
         </div>
 
         {/* 5. Amount still to be settled (spans 2 columns on mobile for prominence) */}
-        <div className="col-span-2 lg:col-span-1 bg-gradient-to-r sm:bg-none from-rose-50/50 to-white bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col justify-between">
+        <div className="col-span-2 lg:col-span-1 bg-gradient-to-r sm:bg-none from-rose-50/50 to-white bg-white/95 p-3.5 sm:p-4 rounded-2xl border border-slate-200/70 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all flex flex-col justify-between">
           <div className="flex items-center justify-between text-slate-500 mb-1 sm:mb-2">
             <span className="text-[11px] sm:text-xs font-semibold text-slate-600">To Be Settled</span>
             <div className={`p-1.5 sm:p-2 rounded-xl ${summary.totalOutstandingToSettle > 0 ? 'bg-rose-50 text-rose-600' : 'bg-slate-50 text-slate-600'}`}>

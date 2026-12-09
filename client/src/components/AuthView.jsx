@@ -121,7 +121,7 @@ export function AuthView({ needsAdminSetup, onAuthSuccess }) {
         </div>
 
         {/* Auth Card */}
-        <div className="bg-white rounded-3xl shadow-xl shadow-slate-200/60 border border-slate-200/80 overflow-hidden">
+        <div className="bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl shadow-indigo-100/70 border border-slate-200/80 overflow-hidden">
           {needsAdminSetup ? (
             <div className="p-5 bg-gradient-to-r from-indigo-600 to-violet-600 text-white">
               <div className="flex items-center gap-2 text-sm font-bold">
